@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+.stat-card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+.stat-label { font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-size: 32px; font-weight: 800; color: var(--text-main); }
+</style>
+<div class="metrics-row">
+    <div class="stat-card"><div class="stat-label">{{ __t('today_appts') }}</div><div class="stat-value">{{ today_appts }}</div></div>
+    <div class="stat-card"><div class="stat-label">{{ __t('total_leads') }}</div><div class="stat-value">{{ total_leads }}</div></div>
+    <div class="stat-card"><div class="stat-label">{{ __t('bookings_this_week') }}</div><div class="stat-value">{{ bookings_this_week }}</div></div>
+    <div class="stat-card"><div class="stat-label">{{ __t('potential') }}</div><div class="stat-value">{{ high_potential_leads }}</div></div>
+</div>
+<div class="card">
+    <h2 style="margin: 0 0 16px 0;">{{ __t('recent_leads') }}</h2>
+    <table class="leads-table">
+        <thead><tr><th>Lead</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for l in leads %}
+        <tr>
+            <td><div style="font-weight:700">{{ l.name }}</div><div style="font-size:12px;color:var(--text-muted)">{{ l.mobile }}</div></td>
+            <td>{{ l.status }}</td>
+            <td style="text-align:right"><a href="/profile.php?id={{ l.id }}">{{ __t('view_profile') }}</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p style="margin-top:12px"><a href="/leads.php">{{ __t('view_all') }} →</a></p>
+</div>
+{% endblock %}

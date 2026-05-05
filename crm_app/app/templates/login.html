@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Login</title>
+<link rel="stylesheet" href="/assets/css/app.css?v=3">
+<style>
+body { font-family: system-ui; background: linear-gradient(135deg,#EEF2FF,#F3E8FF); min-height: 100vh; display:flex; align-items:center; justify-content:center; }
+.card-login { background:white; padding:32px; border-radius:12px; max-width:400px; width:100%; box-shadow:0 10px 40px rgba(0,0,0,.08); }
+input { width:100%; padding:10px; margin:8px 0; box-sizing:border-box; border:1px solid #e5e7eb; border-radius:6px; }
+button { width:100%; padding:12px; background:#4F46E5; color:white; border:none; border-radius:6px; font-weight:600; cursor:pointer; margin-top:8px; }
+.err { color:#b91c1c; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<div class="card-login">
+<h2>Login</h2>
+{% if msg %}<p class="err">{{ msg }}</p>{% endif %}
+<form method="post">
+  <input type="email" name="email" placeholder="Email" required>
+  <input type="password" name="password" placeholder="Password" required>
+  <button type="submit">Sign in</button>
+</form>
+<p style="margin-top:16px;text-align:center"><a href="/register.php">Register</a></p>
+</div>
+</body>
+</html>

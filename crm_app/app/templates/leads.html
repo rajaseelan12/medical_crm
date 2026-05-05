@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>Lead Management</h1>
+{% if msg %}<div style="background:#D1FAE5;padding:12px;border-radius:6px;margin-bottom:16px">{{ msg }}</div>{% endif %}
+<button type="button" onclick="document.getElementById('addLeadModal').style.display='block'" style="margin-bottom:16px;padding:10px 16px;background:var(--primary);color:white;border:none;border-radius:6px;cursor:pointer">+ Add Lead</button>
+<form method="get" style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <input type="text" name="search" placeholder="Search..." value="{{ search }}" style="flex:2;min-width:160px;padding:8px;border:1px solid var(--border);border-radius:4px">
+    <select name="status" style="padding:8px;border-radius:4px">
+        <option value="">All Statuses</option>
+        {% for s in ['New','In Progress','Appointment Booked','Converted','Closed'] %}
+        <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+    </select>
+    <select name="limit" style="padding:8px;border-radius:4px">
+        <option value="25" {% if limit==25 %}selected{% endif %}>25</option>
+        <option value="50" {% if limit==50 %}selected{% endif %}>50</option>
+        <option value="100" {% if limit==100 %}selected{% endif %}>100</option>
+    </select>
+    <button type="submit" style="padding:8px 16px;background:var(--primary);color:white;border:none;border-radius:4px">Filter</button>
+</form>
+<div class="card">
+<table class="leads-table"><thead><tr><th>Name</th><th>Mobile</th><th>Status</th><th>Doctor</th><th></th></tr></thead><tbody>
+{% for l in leads %}
+<tr>
+    <td>{{ l.name }}</td><td>{{ l.mobile }}</td><td>{{ l.status }}</td><td>{{ l.doctor_name or '—' }}</td>
+    <td><a href="/profile.php?id={{ l.id }}">Profile</a></td>
+</tr>
+{% endfor %}
+</tbody></table>
+</div>
+<div id="addLeadModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:center;justify-content:center;z-index:50">
+  <div style="background:white;padding:24px;border-radius:12px;max-width:400px;width:90%">
+    <h3>Add Lead</h3>
+    <form method="post">
+      <input type="hidden" name="add_manual_lead" value="1">
+      <p><input name="name" required placeholder="Name" style="width:100%;padding:8px;margin-bottom:8px"></p>
+      <p><input name="mobile" required placeholder="Mobile" style="width:100%;padding:8px;margin-bottom:8px"></p>
+      <button type="submit" style="padding:10px 16px;background:var(--primary);color:white;border:none;border-radius:6px">Save</button>
+      <button type="button" onclick="document.getElementById('addLeadModal').style.display='none'" style="margin-left:8px">Cancel</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

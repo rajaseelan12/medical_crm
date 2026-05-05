@@ -1,0 +1,1 @@
+"""Medical CRM Python application."""

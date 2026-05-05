@@ -1,0 +1,47 @@
+# Environment and secrets (keep .env.example tracked)
+.env
+.env.local
+.env.production
+!.env.example
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Alembic / local DB
+*.db
+
+# Logs and runtime
+webhook_debug.log
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# User uploads (keep directory with .gitkeep only if needed)
+uploads/*
+!uploads/.gitkeep

@@ -1,0 +1,121 @@
+{% extends "layout.html" %}
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<style>
+.calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.calendar-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:12px;padding:16px;text-align:center;border:1px solid var(--border)}
+.stat-number{font-size:28px;font-weight:800;color:var(--primary)}
+.calendar-container{background:#fff;border-radius:16px;padding:20px;border:1px solid var(--border)}
+.action-modal{display:none;position:fixed;z-index:100;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.45)}
+.modal-content{background:#fff;margin:8% auto;padding:0;border-radius:12px;max-width:520px}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-body{padding:20px}
+.modal-buttons{padding:16px;border-top:1px solid var(--border);text-align:right}
+.btn{padding:8px 14px;border-radius:6px;border:none;cursor:pointer}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-danger{background:#dc2626;color:#fff}
+.close-btn{background:none;border:none;font-size:22px;cursor:pointer}
+</style>
+{% endblock %}
+{% block content %}
+<div class="calendar-header">
+  <h1 style="margin:0">Calendar</h1>
+  <div>
+    <label>Doctor</label>
+    <select id="doctorFilter" style="padding:8px;border-radius:6px">
+      <option value="">All / Generic</option>
+      {% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+    </select>
+    <button type="button" class="btn btn-primary" onclick="openAddModal()" style="margin-left:8px">+ Add Appointment</button>
+  </div>
+</div>
+<div class="calendar-stats">
+  <div class="stat-card"><div style="font-size:12px;color:var(--text-muted)">Scheduled</div><div class="stat-number">{{ stats.total_scheduled or 0 }}</div></div>
+  <div class="stat-card"><div style="font-size:12px;color:var(--text-muted)">Today</div><div class="stat-number">{{ stats.today_count or 0 }}</div></div>
+  <div class="stat-card"><div style="font-size:12px;color:var(--text-muted)">Upcoming</div><div class="stat-number">{{ stats.upcoming_count or 0 }}</div></div>
+</div>
+<div class="calendar-container"><div id="calendar"></div></div>
+<div id="actionModal" class="action-modal">
+  <div class="modal-content">
+    <div class="modal-header"><h2 id="modalTitle" style="margin:0">Event</h2><button class="close-btn" type="button" onclick="closeActionModal()">&times;</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-buttons">
+      <button class="btn" onclick="closeActionModal()">Close</button>
+      <button class="btn btn-primary" id="submitBtn" type="button" onclick="submitAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+<script>
+let currentEventId=null,currentAction=null;
+document.addEventListener('DOMContentLoaded',function(){
+  const calendarEl=document.getElementById('calendar');
+  const docFilter=document.getElementById('doctorFilter');
+  const calendar=new FullCalendar.Calendar(calendarEl,{
+    initialView:'timeGridWeek',
+    headerToolbar:{left:'prev,next today',center:'title',right:'dayGridMonth,timeGridWeek,timeGridDay'},
+    slotMinTime:'06:00:00',slotMaxTime:'22:00:00',editable:true,height:'auto',
+    events:function(fetchInfo,successCallback,failureCallback){
+      const docId=docFilter.value;
+      fetch(`/calendar_actions.php?action=fetch&doctor_id=${docId}&start=${encodeURIComponent(fetchInfo.startStr)}&end=${encodeURIComponent(fetchInfo.endStr)}`)
+        .then(r=>r.json()).then(successCallback).catch(failureCallback);
+    },
+    eventDidMount:function(info){
+      const t=info.event.extendedProps.type;
+      const titleEl=info.el.querySelector('.fc-event-title');
+      if(titleEl){titleEl.style.fontWeight='800';titleEl.style.fontSize='13px';}
+      if(t==='slot_available') info.el.style.borderLeft='4px solid #065F46';
+      else if(t==='slot_full') info.el.style.borderLeft='4px solid #991B1B';
+      else info.el.style.borderLeft='4px solid #1E40AF';
+    },
+    eventDrop:function(info){
+      if(info.event.extendedProps.type!=='appointment'){info.revert();return;}
+      currentEventId=info.event.extendedProps.db_id;currentAction='reschedule';
+      const startTime=info.event.start.toISOString().slice(0,16);
+      const endTime=info.event.end?info.event.end.toISOString().slice(0,16):startTime;
+      document.getElementById('modalTitle').textContent='Reschedule';
+      document.getElementById('modalBody').innerHTML=`<label>New Start</label><input type="datetime-local" id="newStart" value="${startTime}"><label>New End</label><input type="datetime-local" id="newEnd" value="${endTime}"><label>Comment</label><textarea id="editComment"></textarea>`;
+      document.getElementById('submitBtn').style.display='block';
+      document.getElementById('actionModal').style.display='block';
+    },
+    eventClick:function(info){
+      const t=info.event.extendedProps.type;
+      if(t==='appointment'){
+        currentEventId=info.event.extendedProps.db_id;
+        const leadId=info.event.extendedProps.lead_id;
+        const mobile=info.event.extendedProps.mobile||'';
+        document.getElementById('modalTitle').textContent='Event Actions';
+        document.getElementById('modalBody').innerHTML=`<p><a href="/profile.php?id=${leadId}" target="_blank">${info.event.title}</a></p><p>${mobile}</p><button class="btn btn-primary" onclick="startEdit()">Edit time</button> <button class="btn btn-danger" onclick="cancelAppt()">Cancel</button>`;
+        document.getElementById('submitBtn').style.display='none';
+        document.getElementById('actionModal').style.display='block';
+      }else if(t==='slot_available'){openAddModal();const d=new Date(info.event.start);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());document.getElementById('startTime').value=d.toISOString().slice(0,16);d.setHours(d.getHours()+1);document.getElementById('endTime').value=d.toISOString().slice(0,16);}
+    }
+  });
+  calendar.render();window.calendarInstance=calendar;
+  docFilter.addEventListener('change',()=>calendar.refetchEvents());
+});
+function startEdit(){currentAction='edit';document.getElementById('submitBtn').style.display='block';document.getElementById('modalTitle').textContent='Edit time';document.getElementById('modalBody').innerHTML='<label>Start</label><input type="datetime-local" id="newStart"><label>End</label><input type="datetime-local" id="newEnd"><textarea id="editComment" placeholder="Comment"></textarea>';}
+function cancelAppt(){if(!confirm('Cancel appointment?'))return;const fd=new FormData();fd.append('action','cancel');fd.append('id',currentEventId);fetch('/calendar_actions.php',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{alert(d.status==='success'?'Cancelled':'Error');closeActionModal();window.calendarInstance.refetchEvents();});}
+function openAddModal(){currentAction='create';const active=document.getElementById('doctorFilter').value;document.getElementById('modalTitle').textContent='Add Appointment';document.getElementById('modalBody').innerHTML=`<select id="modal_doctor_id" style="width:100%;padding:8px;margin-bottom:8px"><option value="">Generic</option>${Array.from(document.getElementById('doctorFilter').options).filter(o=>o.value).map(o=>`<option value="${o.value}" ${o.value===active?'selected':''}>${o.text}</option>`).join('')}</select><input id="patientName" placeholder="Name" style="width:100%;padding:8px;margin-bottom:8px"><input id="patientMobile" placeholder="Mobile" style="width:100%;padding:8px;margin-bottom:8px"><input id="startTime" type="datetime-local" style="width:100%;margin-bottom:8px"><input id="endTime" type="datetime-local" style="width:100%;margin-bottom:8px"><textarea id="createComment" placeholder="Comment"></textarea>`;document.getElementById('submitBtn').style.display='block';document.getElementById('actionModal').style.display='block';}
+function closeActionModal(){document.getElementById('actionModal').style.display='none';currentEventId=null;currentAction=null;}
+function submitAction(){
+  if(currentAction==='create'){
+    const fd=new FormData();fd.append('action','create');
+    fd.append('name',document.getElementById('patientName').value.trim());
+    fd.append('mobile',document.getElementById('patientMobile').value.trim());
+    fd.append('start',document.getElementById('startTime').value.replace('T',' '));
+    fd.append('end',document.getElementById('endTime').value.replace('T',' '));
+    fd.append('doctor_id',document.getElementById('modal_doctor_id').value);
+    fd.append('comment',(document.getElementById('createComment')||{}).value||'');
+    fetch('/calendar_actions.php',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{alert(d.status==='success'?'Created':(d.message||'Error'));closeActionModal();window.calendarInstance.refetchEvents();});
+  }else if(currentAction==='reschedule'||currentAction==='edit'){
+    const fd=new FormData();fd.append('action','update');fd.append('id',currentEventId);
+    fd.append('start',document.getElementById('newStart').value.replace('T',' '));
+    fd.append('end',document.getElementById('newEnd').value.replace('T',' '));
+    const ec=document.getElementById('editComment');if(ec)fd.append('comment',ec.value);
+    fetch('/calendar_actions.php',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{alert(d.status==='success'?'Updated':'Error');closeActionModal();window.calendarInstance.refetchEvents();});
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gupshup - {{ current_org_name }}</title>
+    <link rel="stylesheet" href="/assets/css/app.css?v=3">
+    {% block head %}{% endblock %}
+</head>
+<body>
+<nav class="nav">
+    <div class="nav-content">
+        <div class="nav-logo">
+            <img src="/assets/gupshup-logo.png" alt="Gupshup Logo" style="max-height: 32px; display: block;">
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard.php" class="{{ 'active' if page == 'dashboard.php' else '' }}">{{ __t('dashboard') }}</a>
+            <a href="/leads.php" class="{{ 'active' if page == 'leads.php' else '' }}">{{ __t('recent_leads') }}</a>
+            <a href="/calendar.php" class="{{ 'active' if page == 'calendar.php' else '' }}">{{ __t('today_appts') }}</a>
+            <a href="/analytics.php" class="{{ 'active' if page == 'analytics.php' else '' }}">Analytics</a>
+            <a href="/settings.php" class="{{ 'active' if page == 'settings.php' else '' }}">{{ __t('settings') }}</a>
+        </div>
+        <div class="nav-user">
+            <span class="nav-user-name">{{ current_org_name[:20] }}</span>
+            <a href="/logout.php" class="nav-logout">Logout</a>
+        </div>
+    </div>
+</nav>
+<div class="page-wrapper"><div class="container">
+{% block content %}{% endblock %}
+{% include "_footer.html" %}
+</body>
+</html>

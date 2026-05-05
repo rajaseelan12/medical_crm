@@ -1,0 +1,54 @@
+</div></div>
+<footer><p>&copy; 2026 Medical CRM (Python)</p></footer>
+<button id="aiChatFab" class="ai-chat-fab-global" type="button" title="AI Analysis Chat"><span>🤖</span></button>
+<div id="aiChatPanel" class="ai-chat-panel-global" style="display:none;">
+    <div class="ai-chat-widget">
+        <div class="ai-chat-header">
+            <div class="ai-chat-title" id="aiChatTitle">AI Analysis</div>
+            <button class="ai-chat-close" type="button" id="aiChatCloseBtn">×</button>
+        </div>
+        <div class="ai-chat-messages" id="aiChatMessages">
+            <div class="ai-chat-hint" id="aiChatHint">Ask about your calendar or analytics.</div>
+        </div>
+        <div class="ai-chat-input-area">
+            <form class="ai-chat-form" id="aiChatForm">
+                <input type="text" class="ai-chat-input" id="aiChatInput" placeholder="Type your question..." autocomplete="off" required>
+                <button type="submit" class="ai-chat-send" id="aiChatSendBtn">Send</button>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+(function(){
+  const fab = document.getElementById('aiChatFab');
+  const panel = document.getElementById('aiChatPanel');
+  const closeBtn = document.getElementById('aiChatCloseBtn');
+  const form = document.getElementById('aiChatForm');
+  const input = document.getElementById('aiChatInput');
+  const sendBtn = document.getElementById('aiChatSendBtn');
+  const messages = document.getElementById('aiChatMessages');
+  let aiChatCurrentType = '{{ "analytics" if page == "analytics.php" else "calendar" }}';
+  function toggle(){ panel.style.display = panel.style.display === 'block' ? 'none' : 'block'; if(panel.style.display==='block') input.focus(); }
+  if(fab) fab.addEventListener('click', toggle);
+  if(closeBtn) closeBtn.addEventListener('click', ()=>{ panel.style.display='none'; });
+  if(form) form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const q = input.value.trim(); if(!q) return;
+    sendBtn.disabled = true;
+    const body = new URLSearchParams();
+    body.set('type', aiChatCurrentType);
+    body.set('query', q);
+    try {
+      const res = await fetch('/ai_chat.php', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body });
+      const data = await res.json();
+      const hint = document.getElementById('aiChatHint'); if(hint) hint.remove();
+      const row = document.createElement('div'); row.style.margin='8px 0'; row.textContent = (data.answer || data.message || 'OK');
+      messages.appendChild(row);
+      input.value='';
+    } catch(err) {
+      alert('AI request failed');
+    } finally { sendBtn.disabled=false; }
+  });
+})();
+</script>
+<script src="/assets/js/ai.js"></script>

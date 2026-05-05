@@ -1,0 +1,167 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>Settings &amp; API</h1>
+{% if msg %}<div style="background:#D1FAE5;padding:12px;border-radius:6px;margin-bottom:16px">{{ msg }}</div>{% endif %}
+
+<section class="card" style="margin-bottom:20px">
+<h2>API Key</h2>
+<p style="word-break:break-all"><code>{{ org_data.api_key or '—' }}</code></p>
+<form method="post"><button type="submit" name="gen_api" value="1">Generate new key</button></form>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+<h2>Appointment defaults</h2>
+<form method="post">
+<input type="hidden" name="save_appt_settings" value="1">
+<label>Timezone</label><input name="timezone" value="{{ org_data.timezone or 'UTC' }}" style="width:100%;padding:8px;margin-bottom:8px">
+<label>Slot duration (min)</label><input type="number" name="slot_duration_minutes" value="{{ org_data.slot_duration_minutes or 30 }}" style="width:100%;padding:8px;margin-bottom:8px">
+<label>Event type</label>
+<select name="event_type" style="width:100%;padding:8px;margin-bottom:8px">
+  <option value="google_meet" {% if org_data.event_type=='google_meet' %}selected{% endif %}>Google Meet</option>
+  <option value="in_person" {% if org_data.event_type=='in_person' %}selected{% endif %}>In person</option>
+</select>
+<label>Event address (in-person)</label><textarea name="event_address" style="width:100%">{{ org_data.event_address or '' }}</textarea>
+<button type="submit">Save</button>
+</form>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+<h2>Reminder (minutes before)</h2>
+<form method="post">
+<input type="hidden" name="save_reminder_time" value="1">
+<input type="number" name="reminder_minutes" value="{{ org_data.reminder_minutes or 60 }}" style="width:120px">
+<button type="submit">Save</button>
+</form>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+<h2>Language</h2>
+<form method="post">
+<input type="hidden" name="save_language" value="1">
+<select name="language">
+  {% for code in ['en','pt','es'] %}
+  <option value="{{ code }}" {% if org_data.language==code %}selected{% endif %}>{{ code }}</option>
+  {% endfor %}
+</select>
+<button type="submit">Save</button>
+</form>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+<h2>Logo</h2>
+<form method="post" enctype="multipart/form-data">
+<input type="file" name="org_logo" accept="image/*">
+<button type="submit">Upload</button>
+</form>
+{% if org_data.org_logo %}<p>Current: {{ org_data.org_logo }}</p>{% endif %}
+</section>
+
+<section class="card" style="margin-bottom:20px">
+<h2>Gupshup</h2>
+<form method="post">
+<input type="hidden" name="save_gupshup" value="1">
+<input name="gupshup_userid" placeholder="User ID" value="{{ org_data.gupshup_userid or '' }}" style="width:100%;margin-bottom:8px;padding:8px">
+<input name="gupshup_password" type="password" placeholder="Password (leave blank to keep)" style="width:100%;margin-bottom:8px;padding:8px" autocomplete="off">
+<input name="gupshup_app_id" placeholder="App ID" value="{{ org_data.gupshup_app_id or '' }}" style="width:100%;margin-bottom:8px;padding:8px">
+<input name="gupshup_api_key" placeholder="API key" value="{{ org_data.gupshup_api_key or '' }}" style="width:100%;margin-bottom:8px;padding:8px">
+<button type="submit">Save</button>
+</form>
+<form method="post" style="margin-top:12px"><button type="submit" name="sync_templates" value="1">Sync WhatsApp templates</button></form>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+<h2>Webhook (CURL)</h2>
+<form method="post">
+<input type="hidden" name="save_curl" value="1">
+<input name="curl_endpoint" placeholder="https://..." style="width:100%;padding:8px;margin-bottom:8px" required>
+<input name="webhook_event" placeholder="lead_created" style="width:100%;padding:8px;margin-bottom:8px" required>
+<textarea name="variable_mapping" placeholder='{"ext":"lead_name"}' style="width:100%;min-height:60px"></textarea>
+<label><input type="checkbox" name="is_active" checked> Active</label>
+<button type="submit">Save webhook</button>
+</form>
+<table class="leads-table" style="margin-top:12px"><thead><tr><th>Event</th><th>URL</th><th></th></tr></thead><tbody>
+{% for c in curl_rows %}
+<tr><td>{{ c.webhook_event }}</td><td style="max-width:240px;overflow:hidden;text-overflow:ellipsis">{{ c.curl_endpoint[:80] }}</td>
+<td>
+<form method="post" style="display:inline"><button name="test_curl" value="{{ c.id }}" type="submit">Test</button></form>
+<form method="post" style="display:inline" onsubmit="return confirm('Delete?')"><button name="delete_curl" value="{{ c.id }}" type="submit">Del</button></form>
+</td></tr>
+{% endfor %}
+</tbody></table>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+<h2>Doctors</h2>
+<form method="post" style="margin-bottom:12px">
+<input type="hidden" name="add_doctor" value="1">
+<input name="doctor_name" placeholder="Name" required style="padding:8px;margin-right:8px">
+<input name="doctor_specialization" placeholder="Specialization" style="padding:8px;margin-right:8px">
+<button type="submit">Add</button>
+</form>
+<ul>{% for d in doctors %}<li>{{ d.name }} — {{ d.specialization or '' }}
+<form method="post" style="display:inline" onsubmit="return confirm('Remove doctor?')">
+<input type="hidden" name="delete_doctor" value="1"><input type="hidden" name="doctor_id" value="{{ d.id }}"><button type="submit">Remove</button></form></li>{% endfor %}</ul>
+</section>
+
+{% if user_type == 'admin' %}
+<section class="card" style="margin-bottom:20px">
+<h2>Users</h2>
+<form method="post" style="margin-bottom:12px">
+<input type="hidden" name="add_user" value="1">
+<input name="user_name" placeholder="Name" required style="padding:8px;margin:4px">
+<input name="user_email" type="email" placeholder="Email" required style="padding:8px;margin:4px">
+<input name="user_password" type="password" placeholder="Password" required style="padding:8px;margin:4px">
+<select name="doctor_id" style="padding:8px"><option value="">— Doctor —</option>{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<button type="submit">Add user</button>
+</form>
+<table class="leads-table"><thead><tr><th>Name</th><th>Email</th><th>Doctor</th><th></th></tr></thead><tbody>
+{% for u in org_users %}
+<tr>
+<td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.doctor_name or '—' }}</td>
+<td>
+<form method="post" style="display:inline" onsubmit="return confirm('Delete user?')">
+<input type="hidden" name="delete_user" value="1"><input type="hidden" name="delete_user_id" value="{{ u.id }}"><button type="submit">Del</button></form>
+</td>
+</tr>
+{% endfor %}
+</tbody></table>
+</section>
+{% endif %}
+
+<section class="card" style="margin-bottom:20px">
+<h2>Working hours</h2>
+<form method="post" style="margin-bottom:12px">
+<input type="hidden" name="add_slot" value="1">
+<select name="day">{% for d in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','Everyday'] %}<option value="{{ d }}">{{ d }}</option>{% endfor %}</select>
+<input name="start" placeholder="09:00:00" required style="padding:6px">
+<input name="end" placeholder="17:00:00" required style="padding:6px">
+<input type="number" name="capacity" value="1" style="width:60px">
+<input type="number" name="slot_duration" value="30" style="width:60px">
+<select name="doctor_id"><option value="">Generic</option>{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<button type="submit">Add slot</button>
+</form>
+<table class="leads-table"><thead><tr><th>Day</th><th>Start</th><th>End</th><th>Cap</th><th>Doctor</th><th></th></tr></thead><tbody>
+{% for s in all_slots %}
+<tr>
+<td>{{ s.day_of_week }}</td><td>{{ s.start_time }}</td><td>{{ s.end_time }}</td><td>{{ s.capacity }}</td><td>{{ s.doctor_name or '—' }}</td>
+<td><form method="post" onsubmit="return confirm('Delete slot?')"><input type="hidden" name="del_slot" value="1"><input type="hidden" name="id" value="{{ s.id }}"><button type="submit">Del</button></form></td>
+</tr>
+{% endfor %}
+</tbody></table>
+</section>
+
+<section class="card">
+<h2>Template mappings</h2>
+{% for ev, label in events_to_map.items() %}
+<details style="margin-bottom:12px"><summary>{{ label }} ({{ ev }})</summary>
+<form method="post" style="margin-top:8px">
+<input type="hidden" name="save_mapping" value="1">
+<input type="hidden" name="event_type" value="{{ ev }}">
+<select name="template_id" required><option value="">— Template —</option>{% for t in cached_templates %}<option value="{{ t.template_id }}">{{ t.name }}</option>{% endfor %}</select>
+<p>Map var numbers to fields: var_1 <input name="var_1" placeholder="lead_name" style="width:120px"> var_2 <input name="var_2" placeholder="start_time" style="width:120px"> var_3 <input name="var_3" placeholder="meet_link" style="width:120px"></p>
+<button type="submit">Save mapping</button>
+</form>
+</details>
+{% endfor %}
+</section>
+{% endblock %}

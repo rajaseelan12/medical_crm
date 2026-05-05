@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>Lead: {{ lead.name }}</h1>
+{% if msg %}<p style="color:green">{{ msg }}</p>{% endif %}
+<div class="card" style="margin-bottom:16px">
+<p><strong>Mobile:</strong> {{ lead.mobile }} | <strong>Status:</strong> {{ lead.status }}</p>
+<form method="post">
+<input type="hidden" name="update_status" value="1">
+<select name="status">{% for s in ['New','In Progress','Appointment Booked','Converted','Closed'] %}
+<option value="{{ s }}" {% if lead.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button type="submit">Update status</button>
+</form>
+</div>
+<div class="card" style="margin-bottom:16px">
+<h3>Appointments</h3>
+{% for a in appointments %}
+<div style="border-bottom:1px solid var(--border);padding:8px 0">
+  <strong>{{ a.start_time }}</strong> — {{ a.doctor_name or '—' }} ({{ a.status }})
+  <form method="post" style="margin-top:6px">
+    <input type="hidden" name="update_appt_comment" value="1">
+    <input type="hidden" name="appt_id" value="{{ a.id }}">
+    <input name="appt_comment" value="{{ a.comment or '' }}" style="width:70%;padding:6px" placeholder="Comment">
+    <button type="submit">Save comment</button>
+  </form>
+  <form method="post" style="margin-top:6px">
+    <input type="hidden" name="save_prescription" value="1">
+    <input type="hidden" name="appt_id" value="{{ a.id }}">
+    <textarea name="prescription_details" style="width:100%;min-height:50px" placeholder="Prescription / visit details">{{ a.prescription_details or '' }}</textarea>
+    <button type="submit">Save clinical details</button>
+  </form>
+</div>
+{% endfor %}
+</div>
+<div class="card" style="margin-bottom:16px">
+<h3>Notes</h3>
+<ul>{% for c in comments %}<li>{{ c.comment_text }} <small style="color:gray">{{ c.created_at }}</small></li>{% endfor %}</ul>
+<form method="post">
+<input type="hidden" name="add_comment" value="1">
+<textarea name="comment_text" required style="width:100%"></textarea>
+<button type="submit">Add note</button>
+</form>
+</div>
+<div class="card" style="margin-bottom:16px">
+<h3>Send template</h3>
+<form method="post">
+<input type="hidden" name="send_template" value="1">
+<select name="template_id" required>{% for t in cached_templates %}<option value="{{ t.template_id }}">{{ t.name }}</option>{% endfor %}</select>
+{% for i in range(1,4) %}<input name="var_{{ i }}" placeholder="var {{ i }}" style="width:80px;margin:4px">{% endfor %}
+<button type="submit">Send WhatsApp</button>
+</form>
+</div>
+<form method="post" onsubmit="return confirm('Permanently delete this lead?')">
+<input type="hidden" name="delete_lead" value="1">
+<button type="submit" style="background:#b91c1c;color:white;border:none;padding:8px 12px;border-radius:6px">Delete lead</button>
+</form>
+<p><a href="/leads.php">← Back to leads</a></p>
+{% endblock %}
